@@ -1,4 +1,4 @@
-module QueryGridlist_mod
+module power_parser_mod
   use iso_fortran_env, only : int64, real64
   Implicit None
 
@@ -170,4 +170,4 @@ module QueryGridlist_mod
       enddo
     end subroutine lowercase_inplace
 
-end module QueryGridlist_mod
+end module power_parser_mod

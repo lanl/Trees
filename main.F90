@@ -17,7 +17,7 @@
 ! publicly and display publicly, and to permit others to do so.
 !-----------------------------------------------------------------
 program fuel_maps
-  use io_variables, only : verbose
+  use io_variables, only : verbose,imeh
   use infile_variables, only : ifuelin
   implicit none
   
@@ -40,7 +40,7 @@ program fuel_maps
   call fuels_create
   
   !-----Evolve fuels
-  !if(imeh.eq.1) call meh_main
+  if(imeh.eq.1) call meh_main
 
   !-----Export data
   call output_fuel

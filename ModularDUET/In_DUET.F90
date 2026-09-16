@@ -113,7 +113,8 @@ contains
   subroutine TR_filldomain
 
     use DUETio
-    use QueryGridlist_mod
+    use power_parser_mod, only : QueryFuellist_variable, &
+      QueryFuellist_array
 
     character*255 :: speciesfile,filepath
     logical :: exists

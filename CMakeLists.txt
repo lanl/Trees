@@ -20,6 +20,7 @@ endif()
 
 # Module dependecies
 add_subdirectory(ModularDUET)
+add_subdirectory(ModularMEH)
 
 # Build
 set(Trees_SRCS
@@ -31,9 +32,8 @@ set(Trees_SRCS
 set(CMAKE_Fortran_MODULE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/opt)
 add_executable(trees.exe ${Trees_SRCS})
 set_target_properties(trees.exe PROPERTIES COMPILE_FLAGS "${FF_FLAGS}")
-# target_compile_options(firerad PRIVATE -Wall -Wextra)
-target_link_libraries(trees.exe DUET)
+target_link_libraries(trees.exe DUET MEH)
 
 # Make Clean Instructions
 SET_DIRECTORY_PROPERTIES(PROPERTIES ADDITIONAL_MAKE_CLEAN_FILES
-  "opt/*;trees.exe;DUET/libDUET.a")
+  "opt/*;trees.exe;DUET/libDUET.a;MEH/libMEH.a")
