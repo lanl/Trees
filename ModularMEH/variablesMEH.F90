@@ -18,12 +18,15 @@ module meh_variables
 
   real :: sun_elevation,sun_azimuth
   real :: ghi
-  real :: aod500      = 0.1   ! Aerosol optical depth at 500-550 nm
-  real :: col_d_w     = 0.015 ! Total depth of column wpipitable water [m]
-  real :: col_d_O3    = 0.003 ! Total depth of column wpipitable ozone [m-atm]
-  real :: cloud_frac  = 0.05  ! Total cloud cover fraction 
-  real :: leaf_albedo = 0.10  ! Estimated albedo for vegetation
-  real :: leaf_emis   = 0.97  ! Estimated emissivity for vegetation
+  real,parameter :: kinViscAir=1.51e-5  ! Kinematic viscosity of ambient air (m^2/s)
+  real,parameter :: thermCondAir=0.025  ! Thermal conductivity of ambient air (W/m K)
+  real,parameter :: sigma       = 5.670374419e-8 ! Stefan-Boltzman constant (W/m^2 K^4)
+  real,parameter :: aod500      = 0.1   ! Aerosol optical depth at 500-550 nm
+  real,parameter :: col_d_w     = 0.015 ! Total depth of column wpipitable water [m]
+  real,parameter :: col_d_O3    = 0.003 ! Total depth of column wpipitable ozone [m-atm]
+  real,parameter :: cloud_frac  = 0.05  ! Total cloud cover fraction 
+  real,parameter :: leaf_albedo = 0.10  ! Estimated albedo for vegetation
+  real,parameter :: leaf_emis   = 0.97  ! Estimated emissivity for vegetation
   real,allocatable :: LAI(:,:,:)
   real,allocatable :: sumShade(:,:,:)
 

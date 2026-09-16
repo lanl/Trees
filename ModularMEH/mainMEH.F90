@@ -20,7 +20,8 @@
 !-----------------------------------------------------------------------
 subroutine meh_main
   use io_variables, only : workdir,filesep
-  use grid_variables, only : nx,ny,nz,zheight,rhof,sizescale,moist
+  use grid_variables, only : nx,ny,nz,zheight,nfuel,rhof,sizescale,moist
+  use constant_variables, only : tolerance
   use power_parser_mod, only : QueryFuellist_variable, &
     QueryFuellist_array
   use fuel_variables, only : rhoMicro
@@ -28,9 +29,11 @@ subroutine meh_main
   implicit none
   
   ! Local Variables
-  integer :: i,j,k,it
+  integer :: it,i,j,k,ift
   integer(int64) :: unixT
-  real,parameter :: h_evap=2.834e6  ! Latent heat of evaporation (J/kg)
+  real :: Qtot,tempS
+  real :: QswIN,QlwIN,QlwOUT,Qconv,Qevap
+  real :: QswIN_dQdT,QlwIN_dQdT,QlwOUT_dQdT,Qconv_dQdT,Qevap_dQdT
 
   ! Executable Code
   print *,'====================================='
@@ -74,11 +77,21 @@ subroutine meh_main
     call compute_ghi(ghi,sun_elevation,aod500,col_d_w,col_d_O3, &
       cloud_frac)
     call calcShade(sun_elevation,sun_azimuth,sumShade)
-!    do k=1,l 
-!      do j=1,m
-!        do i=1,n
-!          call inSWrad(QswiN,ghi,sumShade(i,j,k))
-!          do ift=1,nFuel
+
+    tempS=tempA(it)
+    call inLWrad(QlwIN,humid(it),press(it),tempA(it))
+    do k=1,nz 
+      do j=1,ny
+        do i=1,nx
+          call inSWrad(QswiN,ghi,sumShade(i,j,k))
+          do ift=1,nfuel
+            Qtot=100.
+            do while(abs(Qtot).gt.tolerance)
+              call outLWrad(QlwOUT,tempS)
+              call outConv(Qconv,sizescale(ift,i,j,k),windF(it), &
+                tempA(it),tempS)
+              call outEvap(Qevap,press(it),tempA(it),tempS, &
+              moist(ift,i,j,k),sizescale(ift,i,j,k),windF(it))
 !            !----Calculate Heating Profiles
 !            !--Radiative Heat Terms
 !            !-Incoming shortwave radiation
@@ -144,10 +157,11 @@ subroutine meh_main
 !            evapR=1./airR!+fuelR) ! Evaporation resistance considers only air at this point
 !            Qevap=0.622*av*density*evapR*h_evap* &
 !              (surfVapPres-gasVapPres)/press(it)
-!          enddo
-!        enddo
-!      enddo
-!    enddo
+            enddo
+          enddo
+        enddo
+      enddo
+    enddo
 
     !----Solve for Surface Temperatures
     
