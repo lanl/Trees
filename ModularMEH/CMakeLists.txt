@@ -8,8 +8,8 @@ set(MEH_VERSION "${MEH_VERSION_MAJOR}.${MEH_VERSION_MINOR}")
 
 # Build
 set(MEH_SRCS
-  ../variables.F90 ../power_parser.F90      # External Dependencies
-  variablesMEH.F90 mainMEH.F90              # Internal Sourc Files
+  ../variables.F90 ../power_parser.F90 ../metryc.F90     # External Dependencies
+  variablesMEH.F90 mainMEH.F90 solarMEH.F90              # Internal Source Files
   )
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../opt)

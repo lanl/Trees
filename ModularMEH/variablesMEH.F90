@@ -16,6 +16,14 @@ module meh_variables
   real,allocatable :: humid(:)  ! Hourly relative humidity
   real,allocatable :: windF(:)  ! Hourly wind speed amongst the fuels (m/s)
 
+  real :: sun_elevation,sun_azimuth
+  real :: ghi
+  real :: aod500      = 0.1   ! Aerosol optical depth at 500-550 nm
+  real :: col_d_w     = 0.015 ! Total depth of column wpipitable water [m]
+  real :: col_d_O3    = 0.003 ! Total depth of column wpipitable ozone [m-atm]
+  real :: cloud_frac  = 0.05  ! Total cloud cover fraction 
+  real :: leaf_albedo = 0.10  ! Estimated albedo for vegetation
+  real :: leaf_emis   = 0.97  ! Estimated emissivity for vegetation
   real,allocatable :: LAI(:,:,:)
   real,allocatable :: sumShade(:,:,:)
 

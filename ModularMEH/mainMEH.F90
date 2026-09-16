@@ -20,15 +20,17 @@
 !-----------------------------------------------------------------------
 subroutine meh_main
   use io_variables, only : workdir,filesep
-  use grid_variables, only : nx,ny,nz
+  use grid_variables, only : nx,ny,nz,zheight,rhof,sizescale,moist
   use power_parser_mod, only : QueryFuellist_variable, &
     QueryFuellist_array
+  use fuel_variables, only : rhoMicro
   use meh_variables
   implicit none
   
   ! Local Variables
-  integer :: it
-  real :: h_evap=2.834e6      ! Latent heat of evaporation (J/kg)
+  integer :: i,j,k,it
+  integer(int64) :: unixT
+  real,parameter :: h_evap=2.834e6  ! Latent heat of evaporation (J/kg)
 
   ! Executable Code
   print *,'====================================='
@@ -54,26 +56,25 @@ subroutine meh_main
   allocate(LAI(nx,ny,nz))
   allocate(sumShade(nx,ny,nz))
 
-!  !---Calculate LAI
-!  ! TODO: Consider multiple fuel layers
-!  do k=1,l
-!    do j=1,m
-!      do i=1,n
-!        zlayer=zcart(zedge(k+1),i,j)-zcart(zedge(k),i,j)
-!        LAI(i,j,k)=sum(rhoFuel(:,i,j,k)*zlayer/ &
-!          (rhoMicro*sum(sizeScale(:,i,j,k))/nfuel)
-!      enddo
-!    enddo
-!  enddo
-!
-!  !-----Main Loop
-!  do it=1,nhours
-!    unixT=unixTimeStart+(it-1)*3600
-!    call sun_position(plotLat,plotLong,unixT,sun_elevation,sun_azimuth)
-!    call compute_ghi(ghi,sun_elevation,aod500,col_d_w,col_d_O3, &
-!      cloud_frac)
-!    call calcShade(sun_elevation,sun_azimuth,sumShade)
-!    do k=1,l ! TODO: Reduce l if lreduced is being used before this subroutine
+  !---Calculate LAI
+  ! TODO: Consider multiple fuel layers
+  do k=1,nz
+    do j=1,ny
+      do i=1,nx
+        LAI(i,j,k)=sum(rhof(:,i,j,k)/rhoMicro* &
+          (zheight(i,j,k+1)-zheight(i,j,k))/sizeScale(:,i,j,k))
+      enddo
+    enddo
+  enddo
+
+  !-----Main Loop
+  do it=1,nhours
+    unixT=unixTimeStart+(it-1)*3600
+    call sun_position(plotLat,plotLong,unixT,sun_elevation,sun_azimuth)
+    call compute_ghi(ghi,sun_elevation,aod500,col_d_w,col_d_O3, &
+      cloud_frac)
+    call calcShade(sun_elevation,sun_azimuth,sumShade)
+!    do k=1,l 
 !      do j=1,m
 !        do i=1,n
 !          call inSWrad(QswiN,ghi,sumShade(i,j,k))
@@ -147,15 +148,15 @@ subroutine meh_main
 !        enddo
 !      enddo
 !    enddo
-!
-!    !----Solve for Surface Temperatures
-!    
-!
-!    !----Calculate Rate of Evaporation
-!
-!
-!    !----Apply rate across the hour
-!
-!  enddo
+
+    !----Solve for Surface Temperatures
+    
+
+    !----Calculate Rate of Evaporation
+
+
+    !----Apply rate across the hour
+
+  enddo
 
 end subroutine meh_main

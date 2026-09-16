@@ -190,7 +190,7 @@ subroutine tree_fuels_create
   use fuel_variables, only : tfuelbins,ntspecies,ntrees,tlocation, &
     theight,tcrownbotheight,tcrowndiameter,tcrownmaxheight,tfuelbins, &
     ntreefueltypes,istem,tbarkthick,tsizescale,trhof,tmoist,tfueldepth,&
-    t2bulkdensity,tdbh,trhomicro,tstemmoist,tbarkmoist,t2ss,t2moisture,&
+    t2bulkdensity,tdbh,rhomicro,tstemmoist,tbarkmoist,t2ss,t2moisture,&
     trhofmaxindex,trhofmax
   implicit none
   
@@ -266,7 +266,7 @@ subroutine tree_fuels_create
           ztest = min(canopytop,(zheight(xcor,ycor,k+1)+ &
             zheight(xcor,ycor,k))/2.)
           sstemp = dbh/2.*(canopytop-ztest)/(canopytop-1.5)
-          srhoftemp = trhomicro(i)*PI*sstemp**2./(dy*dx)
+          srhoftemp = rhomicro*PI*sstemp**2./(dy*dx)
           tsizescale(ift_index+1,xcor,ycor,k) = &
             (trhof(ift_index+1,xcor,ycor,k)* &
             tsizescale(ift_index+1,xcor,ycor,k)+srhoftemp*sstemp)/ &
@@ -279,7 +279,7 @@ subroutine tree_fuels_create
             trhof(ift_index+1,xcor,ycor,k)+srhoftemp
   
           ! Fill bark array
-          srhoftemp = trhomicro(i)*PI* &
+          srhoftemp = rhomicro*PI* &
             ((sstemp+barkthick)**2.-sstemp**2.)/(dy*dx)
           tsizescale(ift_index+2,xcor,ycor,k) = &
             (trhof(ift_index+2,xcor,ycor,k)* &
