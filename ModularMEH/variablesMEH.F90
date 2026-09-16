@@ -45,6 +45,7 @@ module constantMEH_variables
   real,parameter :: cp_water=1996.      ! Heat capacity of water vapor (J/kg K)
   real,parameter :: mw_air=0.02897      ! Molecular weight of air (kg/mol)
   real,parameter :: mw_water=0.01599    ! Molecular weight of water vapor (kg/mol)
+  real,parameter :: h_evap=2.834e6      ! Latent heat of evaporation (J/kg)
 
 end module constantMEH_variables
 
