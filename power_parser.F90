@@ -35,6 +35,11 @@ module power_parser_mod
             type is (integer(int64))
               x = y
           end select
+        type is (real)
+          select type (y=>variableDefault)
+            type is (real)
+              x = y
+          end select
         type is (character(len=*))
           select type (y=>variableDefault)
             type is (character(len=*))
@@ -65,10 +70,13 @@ module power_parser_mod
                 read(valueText,*) x
               type is (integer(int64))
                 read(valueText,*) x
+              type is (real)
+                read(valueText,*) x
               type is (character(len=*))
                 read(valueText,*) x
               class default
-                print*,"Unexpected type in reading fuellist"
+                print*,"Unexpected type in reading fuellist: ", &
+                  variableName
             end select
           endif
         endif
@@ -109,6 +117,11 @@ module power_parser_mod
             type is (integer(int64))
               x(:) = y
           end select
+        type is (real)
+          select type (y=>variableDefault)
+            type is (real)
+              x(:) = y
+          end select
         type is (character(len=*))
           select type (y=>variableDefault)
             type is (character(len=*))
@@ -139,10 +152,13 @@ module power_parser_mod
                 read(valueText,*) x
               type is (integer(int64))
                 read(valueText,*) x
+              type is (real)
+                read(valueText,*) x
               type is (character(len=*))
                 read(valueText,*) x
               class default
-                print*,"Unexpected type in reading fuellist"
+                print*,"Unexpected type in reading fuellist: ", &
+                  variableName
             end select
           endif
         endif
