@@ -27,14 +27,15 @@ subroutine meh_main
     QueryFuellist_array
   use fuel_variables, only : rhoMicro
   use meh_variables, only : nHours,plotLat,plotLong,unixTimeStart, &
-    tempA,press,humid,windF,sun_elevation,sun_azimuth,LAI,sumShade, &
-    ghi,aod500,col_d_w,col_d_O3,cloud_frac
+    tempA,press,rHumid,sHumid,windF,sun_elevation,sun_azimuth,LAI, &
+    sumShade,ghi,aod500,col_d_w,col_d_O3,cloud_frac
   use constantmeh_variables, only : h_evap
   implicit none
   
   ! Local Variables
   integer :: it,i,j,k,ift
   integer(int64) :: unixT
+  real :: pw
   real :: Qtot,Qtot_dQdT,tempS
   real :: QswIN,QlwIN,QlwOUT,Qconv,Qevap
   real :: QswIN_dQdT,QlwIN_dQdT,QlwOUT_dQdT,Qconv_dQdT,Qevap_dQdT
@@ -50,19 +51,21 @@ subroutine meh_main
   open(unit=48,file=TRIM(TRIM(workdir)//filesep)//'fuellist', &
     form= 'formatted',status= 'old')
   call QueryFuellist_variable('unixTime',unixTimeStart,48,1491483600)
-  call QueryFuellist_variable('plotLong',plotLong,48,35.8800)
-  call QueryFuellist_variable('plotLat',plotLat,48,-106.3031)
+  call QueryFuellist_variable('plotLat',plotLat,48,35.8800)
+  call QueryFuellist_variable('plotLong',plotLong,48,-106.3031)
   call QueryFuellist_variable('nHours',nhours,48,1)
+  allocate(tempA(nhours),press(nhours),rhumid(nhours),windF(nhours))
   call QueryFuellist_array('TempHours',tempA,nhours,48,300.)
   call QueryFuellist_array('PressHours',press,nhours,48,101325.)
-  call QueryFuellist_array('HumidityHours',humid,nhours,48,0.5)
+  call QueryFuellist_array('HumidityHours',rHumid,nhours,48,0.5)
   call QueryFuellist_array('WindHours',windF,nhours,48,1.0)
   close(48)
  
   !-----Initialization
   ! TODO: reduce nz layers to lreduced
   allocate(LAI(nx,ny,nz))
-  allocate(sumShade(nx,ny,nz))
+  allocate(sumShade(nx,ny,nz)); sumShade=0.
+  allocate(sHumid(nhours))
 
   !---Calculate LAI
   ! TODO: Consider multiple fuel layers
@@ -74,57 +77,76 @@ subroutine meh_main
       enddo
     enddo
   enddo
+  !---Calculate specific humidities
+  do it=1,nhours
+    pw=rHumid(it)*611.64*exp(17.62*(tempA(it)-273.15)/(tempA(it)-29.65)) ! water vapor pressure (Pa)
+    sHumid(it)=0.62199*pw/(press(it)-0.378*pw)
+  enddo
 
   !-----Main Loop
   do it=1,nhours
+    print*,'Evolving fuel moisture for hour ',it
     unixT=unixTimeStart+(it-1)*3600
     call sun_position(plotLat,plotLong,unixT,sun_elevation,sun_azimuth)
     call compute_ghi(ghi,sun_elevation,aod500,col_d_w,col_d_O3, &
       cloud_frac)
-    call calcShade(sun_elevation,sun_azimuth,sumShade)
+    print*,'Calculating Shade'
+    call calcShade(sun_elevation,sun_azimuth,LAI,sumShade)
 
     ! Apply heating terms across entire domain
+    print*,'Solving for surface temperature with energy balance'
     tempS=tempA(it)
-    call inLWrad(QlwIN,humid(it),press(it),tempA(it))
-    call inLWrad_dQdT(QlwIN_dQdT,humid(it),press(it),tempA(it))
+    call inLWrad(QlwIN,sHumid(it),press(it),tempA(it))
+    call inLWrad_dQdT(QlwIN_dQdT,sHumid(it),press(it),tempA(it))
     do k=1,nz 
       do j=1,ny
         do i=1,nx
           call inSWrad(QswiN,ghi,sumShade(i,j,k))
           call inSWrad_dQdT(QswiN_dQdT,ghi,sumShade(i,j,k))
           do ift=1,nfuel
-            Qtot=100.
-            
-            ! Newton's Method to solve for surface temperature
-            do while(abs(Qtot).gt.tolerance)
-              call outLWrad(QlwOUT,tempS)
-              call outLWrad_dQdT(QlwOUT_dQdT,tempS)
-              call outConv(Qconv,sizescale(ift,i,j,k),windF(it), &
-                tempA(it),tempS)
-              call outConv_dQdT(Qconv_dQdT,sizescale(ift,i,j,k), &
-                windF(it),tempA(it),tempS)
-              call outEvap(Qevap,press(it),tempA(it),tempS, &
-              moist(ift,i,j,k),sizescale(ift,i,j,k),windF(it))
-              call outEvap_dQdT(Qevap_dQdT,press(it),tempA(it),tempS, &
-              moist(ift,i,j,k),sizescale(ift,i,j,k),windF(it))
+            if(rhof(ift,i,j,k).gt.tolerance)then
+              Qtot=100.
+              
+              ! Newton's Method to solve for surface temperature
+              do while(abs(Qtot).gt.1.)
+                call outLWrad(QlwOUT,tempS)
+                call outLWrad_dQdT(QlwOUT_dQdT,tempS)
+                call outConv(Qconv,sizescale(ift,i,j,k),windF(it), &
+                  tempA(it),tempS)
+                call outConv_dQdT(Qconv_dQdT,sizescale(ift,i,j,k), &
+                  windF(it),tempA(it),tempS)
+                call outEvap(Qevap,press(it),sHumid(it),tempA(it), &
+                  tempS,moist(ift,i,j,k)*100,sizescale(ift,i,j,k), &
+                  windF(it))
+                call outEvap_dQdT(Qevap_dQdT,press(it),sHumid(it), &
+                  tempA(it),tempS,moist(ift,i,j,k)*100, &
+                  sizescale(ift,i,j,k),windF(it))
 
-              Qtot = QswIN+QlwIN-QlwOUT+Qconv-Qevap
-              Qtot_dQdT = QswIN_dQdT+QlwIN_dQdT-QlwOUT_dQdT+Qconv_dQdT &
-                -Qevap_dQdT
-              tempS=tempS-Qtot/Qtot_dQdT
-            enddo
+                Qtot = QswIN+QlwIN-QlwOUT+Qconv-Qevap
+                Qtot_dQdT = QswIN_dQdT+QlwIN_dQdT-QlwOUT_dQdT &
+                  +Qconv_dQdT-Qevap_dQdT
+                tempS=tempS-Qtot/Qtot_dQdT
+              enddo
 
-            ! Evolve moisture 1 hour
-            call outEvap(Qevap,press(it),tempA(it),tempS, &
-              moist(ift,i,j,k),sizescale(ift,i,j,k),windF(it))
-            
-            av=2.*rhof(ift,i,j,k)/rhoMicro/sizeScale(ift,i,j,k)
-            dwdt=Qevap/h_evap*av
-            moist(ift,i,j,k)=moist(ift,i,j,k)-dwdt*3600./rhof(ift,i,j,k)
+              ! Evolve moisture 1 hour
+              call outEvap(Qevap,press(it),sHumid(it),tempA(it),tempS, &
+                moist(ift,i,j,k),sizescale(ift,i,j,k),windF(it))
+              
+              av=2.*rhof(ift,i,j,k)/rhoMicro/sizeScale(ift,i,j,k)
+              dwdt=-Qevap/h_evap*av
+              moist(ift,i,j,k)=max(0.,moist(ift,i,j,k) &
+                -dwdt*3600./rhof(ift,i,j,k))
+            endif
           enddo
         enddo
       enddo
     enddo
+    print*,'After hour ',it,'Temp (K):',tempA(it),'Press (Pa):', &
+      press(it),'Humidity:',rHumid(it),'Winds (m/s):',windF(it)
+    print*,'Min and Max of Surface Fuel Moisture:', &
+      minval(moist(:,:,:,1)),maxval(moist(:,:,:,1))
+    print*,'Min and Max of all fuel moisture:', &
+      minval(moist(:,:,:,:)),maxval(moist(:,:,:,:))
   enddo
 
 end subroutine meh_main

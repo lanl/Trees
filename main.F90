@@ -17,7 +17,8 @@
 ! publicly and display publicly, and to permit others to do so.
 !-----------------------------------------------------------------
 program fuel_maps
-  use io_variables, only : verbose,imeh
+  use io_variables, only : verbose
+  use module_variables, only : imeh
   use infile_variables, only : ifuelin
   implicit none
   

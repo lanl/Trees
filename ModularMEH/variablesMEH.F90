@@ -13,7 +13,8 @@ module meh_variables
   integer(int64) :: unixTimeStart= 1491483600 ! Unix time (default is 6 April 2017 at 7:00 AM in Los Alamos)
   real,allocatable :: tempA(:)  ! Hourly temperature (K)
   real,allocatable :: press(:)  ! Hourly pressure (Pa) 
-  real,allocatable :: humid(:)  ! Hourly relative humidity
+  real,allocatable :: rHumid(:) ! Hourly relative humidity
+  real,allocatable :: sHumid(:) ! Hourly specific humidity
   real,allocatable :: windF(:)  ! Hourly wind speed amongst the fuels (m/s)
 
   real :: sun_elevation,sun_azimuth

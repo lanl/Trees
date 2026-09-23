@@ -51,13 +51,22 @@ module io_variables
         
   integer :: singlefuel=0,lreduced=1
   integer :: verbose=0,doubleprec=0
-  integer :: imeh=0
   integer :: controlseed,n,seedchange
   integer,allocatable :: seed(:)
   character:: workdir*255=''
   character :: filesep*1=''
 
 end module io_variables
+
+!-----------------------------------------------------------------------
+! IO variables and arrays
+!-----------------------------------------------------------------------
+module module_variables
+  implicit none
+        
+  integer :: imeh=0
+
+end module module_variables
 
 !-----------------------------------------------------------------------
 ! Variables for importing fuel files
