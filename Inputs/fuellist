@@ -77,6 +77,18 @@
       gss = 0.0005              ! size scale of grass [m]
       gdepth = 0.27             ! depth of grass [m]
 ! ----------------------------------
+! Moisture evolution switch
+! ----------------------------------
+      imeh = 0                    ! Moisture evolution switch
+      unixTime = 1754996400       ! Unix time at start of simulation [s]
+      plotLat = 35.224            ! Plot latitude [degrees]
+      plotLong = -78.968          ! Plot longitude [degrees]
+      nHours = 2                  ! Number of hours we will evolve the moisture profile
+      TempHours = 300,300         ! Hourly ground temperature [K]
+      PressHours = 101325,101325  ! Hourly ground pressure [Pa]
+      HumidityHours = 0.25,0.35   ! Hourly ground relative humidity [unitless]
+      WindHours = 1.0,2.0         ! Hourly winds at 1.0 meters [m/s]
+! ----------------------------------
 ! Option to output tree list and fuellist
 ! ----------------------------------
       verbose = 0              !flag to output treelist and fuellist from resulting run: 0=No ; 1=Yes
