@@ -14,9 +14,9 @@ module meh_variables
   real,allocatable :: tempA(:)  ! Hourly temperature (K)
   real,allocatable :: press(:)  ! Hourly pressure (Pa) 
   real,allocatable :: rHumid(:) ! Hourly relative humidity
-  real,allocatable :: sHumid(:) ! Hourly specific humidity
   real,allocatable :: windF(:)  ! Hourly wind speed amongst the fuels (m/s)
 
+  integer :: nzfuel
   real :: sun_elevation,sun_azimuth
   real :: ghi
   real,parameter :: kinViscAir=1.51e-5  ! Kinematic viscosity of ambient air (m^2/s)
@@ -26,8 +26,9 @@ module meh_variables
   real,parameter :: col_d_w     = 0.015 ! Total depth of column wpipitable water [m]
   real,parameter :: col_d_O3    = 0.003 ! Total depth of column wpipitable ozone [m-atm]
   real,parameter :: cloud_frac  = 0.05  ! Total cloud cover fraction 
-  real,parameter :: leaf_albedo = 0.10  ! Estimated albedo for vegetation
+  real,parameter :: leaf_albedo = 0.20  ! Estimated albedo for vegetation
   real,parameter :: leaf_emis   = 0.97  ! Estimated emissivity for vegetation
+  real,allocatable :: sHumid(:) ! Hourly specific humidity
   real,allocatable :: LAI(:,:,:)
   real,allocatable :: sumShade(:,:,:)
 
@@ -42,11 +43,12 @@ module constantMEH_variables
   real,parameter :: Rgas = 8.31432      ! Ideal gas constant (J/mol K)
   real,parameter :: kinViscAir=1.51e-5  ! Kinematic viscosity of ambient air (m^2/s)
   real,parameter :: thermCondAir=0.025  ! Thermal conductivity of ambient air (W/m K)
+  real,parameter :: waterDiffAir=2.5e-5 ! Diffusivity of water in air (m^2/s)
   real,parameter :: cp_air=1005.        ! Heat capacity of air (J/kg K)
   real,parameter :: cp_water=1996.      ! Heat capacity of water vapor (J/kg K)
   real,parameter :: mw_air=0.02897      ! Molecular weight of air (kg/mol)
-  real,parameter :: mw_water=0.01599    ! Molecular weight of water vapor (kg/mol)
-  real,parameter :: h_evap=2.834e6      ! Latent heat of evaporation (J/kg)
+  real,parameter :: mw_water=0.01802    ! Molecular weight of water vapor (kg/mol)
+  real,parameter :: h_evap=2.45e6       ! Latent heat of evaporation (J/kg)
 
 end module constantMEH_variables
 
