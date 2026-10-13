@@ -355,7 +355,7 @@ contains
 
     use DUETio, only : domain,species,workpath
 
-    character*50, intent(in) :: speciesfile
+    character*255, intent(in) :: speciesfile
 
     real :: dragslope,dragb
     integer :: s
