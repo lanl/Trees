@@ -32,7 +32,7 @@ subroutine meh_main
   implicit none
   
   ! Local Variables
-  integer :: it,its,i,j,k,ift
+  integer :: it,i,j,k,ift
   integer(int64) :: unixT
   real :: pw
   real :: tempS,moistS
@@ -41,7 +41,7 @@ subroutine meh_main
   real :: Jevap,av
   ! RK4 variables
   real :: k1,k2,k3,k4,moist_temp
-  real :: dt_substep
+  real :: dt_step
 
   ! Executable Code
   print *,'====================================='
@@ -79,8 +79,12 @@ subroutine meh_main
   do k=1,nzfuel
     do j=1,ny
       do i=1,nx
-        LAI(i,j,k)=sum(rhof(:,i,j,k)/rhoMicro* &
-          (zheight(i,j,k+1)-zheight(i,j,k))/sizeScale(:,i,j,k))
+        if(sum(rhof(:,i,j,k)).gt.tolerance)then
+          LAI(i,j,k)=sum(rhof(:,i,j,k)/rhoMicro* &
+            (zheight(i,j,k+1)-zheight(i,j,k))/sizeScale(:,i,j,k))
+        else
+          LAI(i,j,k)=0.
+        endif
       enddo
     enddo
   enddo
@@ -102,75 +106,70 @@ subroutine meh_main
     call calcShade(sun_elevation,sun_azimuth,LAI,sumShade)
 
     ! Apply heating terms across entire domain
-    do its=1,6 ! 10 minute chunks
-      print '(a,i0,a,i0)',' Solving for surface temperature with &
-        &energy balance for minutes ',(its-1)*10,'-',its*10
-      tempS=tempA(it)
-      call inLWrad(QlwIN,sHumid(it),press(it),tempA(it))
-      call inLWrad_dQdT(QlwIN_dQdT,sHumid(it),press(it),tempA(it))
-      do k=1,nzfuel
-        do j=1,ny
-          do i=1,nx
-            call inSWrad(QswiN,ghi,sumShade(i,j,k))
-            call inSWrad_dQdT(QswiN_dQdT,ghi,sumShade(i,j,k))
-            do ift=1,nfuel
-              if(rhof(ift,i,j,k).gt.tolerance)then
-                ! Evolve moisture using RK4 (5 minute timestep)
-                dt_substep = 600. ! 10 minutes in seconds
-                av=2.*rhof(ift,i,j,k)/rhoMicro/sizeScale(ift,i,j,k)
-                
-                ! Compute k1 (derivative at current state)
-                call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
-                  QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
-                  tempA(it),moist(ift,i,j,k),sizescale(ift,i,j,k), &
-                  windF(it))
-                call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
-                  tempS,moistS,sizescale(ift,i,j,k),windF(it))
-                k1=-Jevap*av/rhof(ift,i,j,k)
+    tempS=tempA(it)
+    call inLWrad(QlwIN,sHumid(it),press(it),tempA(it))
+    call inLWrad_dQdT(QlwIN_dQdT,sHumid(it),press(it),tempA(it))
+    do k=1,nzfuel
+      do j=1,ny
+        do i=1,nx
+          call inSWrad(QswiN,ghi,sumShade(i,j,k))
+          call inSWrad_dQdT(QswiN_dQdT,ghi,sumShade(i,j,k))
+          do ift=1,nfuel
+            if(rhof(ift,i,j,k).gt.tolerance)then
+              ! Evolve moisture using RK4 (5 minute timestep)
+              dt_step = 3600. ! seconds
+              av=2.*rhof(ift,i,j,k)/rhoMicro/sizeScale(ift,i,j,k)
+              
+              ! Compute k1 (derivative at current state)
+              call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
+                QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
+                tempA(it),moist(ift,i,j,k),sizescale(ift,i,j,k), &
+                windF(it))
+              call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
+                tempS,moistS,sizescale(ift,i,j,k),windF(it))
+              k1=-Jevap*av/rhof(ift,i,j,k)
 
-                ! Compute k2 (derivative at midpoint using k1)
-                moist_temp = max(0.,moist(ift,i,j,k)+0.5*k1*dt_substep)
-                call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
-                  QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
-                  tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it))
-                call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
-                  tempS,moistS,sizescale(ift,i,j,k),windF(it))
-                k2=-Jevap*av/rhof(ift,i,j,k)
-                
-                ! Compute k3 (derivative at midpoint using k2)
-                moist_temp = max(0.,moist(ift,i,j,k)+0.5*k2*dt_substep)
-                call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
-                  QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
-                  tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it))
-                call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
-                  tempS,moistS,sizescale(ift,i,j,k),windF(it))
-                k3=-Jevap*av/rhof(ift,i,j,k)
-                
-                ! Compute k4 (derivative at end using k3)
-                moist_temp = max(0.,moist(ift,i,j,k)+k3*dt_substep)
-                call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
-                  QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
-                  tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it))
-                call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
-                  tempS,moistS,sizescale(ift,i,j,k),windF(it))
-                k4=-Jevap*av/rhof(ift,i,j,k)
-                
-                ! Combine RK4 stages
-                moist(ift,i,j,k)=max(0.,moist(ift,i,j,k) &
-                  + dt_substep*(k1+2.*k2+2.*k3+k4)/6.)
-              endif
-            enddo
+              ! Compute k2 (derivative at midpoint using k1)
+              moist_temp = max(0.,moist(ift,i,j,k)+0.5*k1*dt_step)
+              call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
+                QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
+                tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it))
+              call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
+                tempS,moistS,sizescale(ift,i,j,k),windF(it))
+              k2=-Jevap*av/rhof(ift,i,j,k)
+              
+              ! Compute k3 (derivative at midpoint using k2)
+              moist_temp = max(0.,moist(ift,i,j,k)+0.5*k2*dt_step)
+              call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
+                QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
+                tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it))
+              call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
+                tempS,moistS,sizescale(ift,i,j,k),windF(it))
+              k3=-Jevap*av/rhof(ift,i,j,k)
+              
+              ! Compute k4 (derivative at end using k3)
+              moist_temp = max(0.,moist(ift,i,j,k)+k3*dt_step)
+              call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
+                QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
+                tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it))
+              call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
+                tempS,moistS,sizescale(ift,i,j,k),windF(it))
+              k4=-Jevap*av/rhof(ift,i,j,k)
+              
+              ! Combine RK4 stages
+              moist(ift,i,j,k)=max(0.,moist(ift,i,j,k) &
+                + dt_step*(k1+2.*k2+2.*k3+k4)/6.)
+            endif
           enddo
         enddo
       enddo
-      print*,'After minute ',its*10,'Temp (K):',tempA(it), &
-        'Press (Pa):',press(it),'Humidity:',rHumid(it),'Winds (m/s):', &
-        windF(it)
-      print*,'Min and Max of Surface Fuel Moisture:', &
-        minval(moist(:,:,:,1)),maxval(moist(:,:,:,1))
-      print*,'Min and Max of all fuel moisture:', &
-        minval(moist(:,:,:,:)),maxval(moist(:,:,:,:))
     enddo
+    print*,'After hour ',it,'Temp (K):',tempA(it),'Press (Pa):', &
+      press(it),'Humidity:',rHumid(it),'Winds (m/s):',windF(it)
+    print*,'Min and Max of Surface Fuel Moisture:', &
+      minval(moist(:,:,:,1)),maxval(moist(:,:,:,1))
+    print*,'Min and Max of all fuel moisture:', &
+      minval(moist(:,:,:,:)),maxval(moist(:,:,:,:))
   enddo
 
 end subroutine meh_main
@@ -238,15 +237,6 @@ subroutine compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN,QswIN_dQdT, &
     call intEvapJ(JIntLo,Kint,sizeScale,moist,moistS_lo)
     F_lo = JIntLo - JExtLo
     
-    ! If initial guesses are too close, adjust them
-    if (abs(moistS_hi - moistS_lo).lt.tolerance) then
-      moistS_lo = max(0., moistS_hi - 0.1*moist)
-      call extEvapJ(JExtLo,press,humid,tempA,tempS,moistS_lo, &
-        sizeScale,wind)
-      call intEvapJ(JIntLo,Kint,sizeScale,moist,moistS_lo)
-      F_lo = JIntLo - JExtLo
-    endif
-    
     ! Bisection method to find where JIntEvap = JExtEvap
     iter_bisect = 0
     F_mid = F_hi  ! Initialize F_mid with one of the initial values
@@ -302,8 +292,8 @@ subroutine compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN,QswIN_dQdT, &
     
     ! Use the converged value
     Qevap = JExtMid*h_evap
-    call extEvapJ_dJdT(dJdT,press,humid,tempA,tempS,moistS_mid,sizeScale, &
-      wind)
+    call extEvapJ_dJdT(dJdT,press,humid,tempA,tempS,moistS_mid, &
+      sizeScale,wind)
     Qevap_dQdT = dJdT*h_evap
     
     Qtot = QswIN+QlwIN-QlwOUT+Qconv-Qevap
