@@ -22,7 +22,7 @@ subroutine meh_main
   use iso_fortran_env, only : int64
   use io_variables, only : workdir,filesep
   use grid_variables, only : nx,ny,nz,zheight,nfuel,rhof,sizescale,moist
-  use constant_variables, only : tolerance
+  use constant_variables, only : pi,tolerance
   use power_parser_mod, only : QueryFuellist_variable, &
     QueryFuellist_array
   use fuel_variables, only : rhoMicro
@@ -38,10 +38,16 @@ subroutine meh_main
   real :: tempS,moistS
   real :: QswIN,QlwIN
   real :: QswIN_dQdT,QlwIN_dQdT
+  real :: QlwOUT,Qconv,Qevap
   real :: Jevap,av
   ! RK4 variables
   real :: k1,k2,k3,k4,moist_temp
   real :: dt_step
+  ! Moisture history array for visualization
+  real,allocatable :: moist_history(:,:,:,:,:)
+  real,allocatable :: heat_history(:,:,:,:,:,:)
+  real :: avg
+  integer :: non_zero_count
 
   ! Executable Code
   print *,'====================================='
@@ -71,8 +77,15 @@ subroutine meh_main
     enddo
   enddo
   allocate(LAI(nx,ny,nzfuel))
-  allocate(sumShade(nx,ny,nzfuel)); sumShade=0.
+  allocate(sumShade(nx,ny,nzfuel))
   allocate(sHumid(nhours))
+  
+  !---Allocate moisture history array (0:nHours to include initial state)
+  allocate(moist_history(nfuel,nx,ny,nz,0:nHours))
+  allocate(heat_history(5,nfuel,nx,ny,nz,0:nHours))
+  
+  !---Store initial moisture state (hour 0)
+  moist_history(:,:,:,:,0) = moist(:,:,:,:)
 
   !---Calculate LAI
   ! TODO: Consider multiple fuel layers
@@ -80,14 +93,21 @@ subroutine meh_main
     do j=1,ny
       do i=1,nx
         if(sum(rhof(:,i,j,k)).gt.tolerance)then
-          LAI(i,j,k)=sum(rhof(:,i,j,k)/rhoMicro* &
-            (zheight(i,j,k+1)-zheight(i,j,k))/sizeScale(:,i,j,k))
+          LAI(i,j,k)=2*sum(rhof(:,i,j,k))/ &
+            (pi*sum(rhoMicro*sizeScale(:,i,j,k)/nfuel))* &
+            (zheight(i,j,k+1)-zheight(i,j,k))
         else
           LAI(i,j,k)=0.
         endif
       enddo
     enddo
   enddo
+  non_zero_count = count(LAI > tolerance)
+  avg = sum(LAI, mask = (LAI > tolerance)) / real(non_zero_count)
+  print*,'Average, Min, and Max of LAI:', &
+    avg,minval(LAI(:,:,2:nzfuel)),maxval(LAI(:,:,2:nzfuel))
+  print*,'Min and Max of all fuel moisture:', &
+    minval(moist(:,:,:,:)),maxval(moist(:,:,:,:))
   !---Calculate specific humidities
   do it=1,nhours
     pw=rHumid(it)*611.2*exp(17.67*(tempA(it)-273.15)/(tempA(it)-29.65)) ! water vapor pressure (Pa)
@@ -116,7 +136,7 @@ subroutine meh_main
           call inSWrad_dQdT(QswiN_dQdT,ghi,sumShade(i,j,k))
           do ift=1,nfuel
             if(rhof(ift,i,j,k).gt.tolerance)then
-              ! Evolve moisture using RK4 (5 minute timestep)
+              ! Evolve moisture using RK4 (1 hour timestep)
               dt_step = 3600. ! seconds
               av=2.*rhof(ift,i,j,k)/rhoMicro/sizeScale(ift,i,j,k)
               
@@ -124,7 +144,7 @@ subroutine meh_main
               call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
                 QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
                 tempA(it),moist(ift,i,j,k),sizescale(ift,i,j,k), &
-                windF(it))
+                windF(it),QlwOUT,Qconv,Qevap)
               call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
                 tempS,moistS,sizescale(ift,i,j,k),windF(it))
               k1=-Jevap*av/rhof(ift,i,j,k)
@@ -133,7 +153,8 @@ subroutine meh_main
               moist_temp = max(0.,moist(ift,i,j,k)+0.5*k1*dt_step)
               call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
                 QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
-                tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it))
+                tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it), &
+                QlwOUT,Qconv,Qevap)
               call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
                 tempS,moistS,sizescale(ift,i,j,k),windF(it))
               k2=-Jevap*av/rhof(ift,i,j,k)
@@ -142,7 +163,8 @@ subroutine meh_main
               moist_temp = max(0.,moist(ift,i,j,k)+0.5*k2*dt_step)
               call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
                 QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
-                tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it))
+                tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it), &
+                QlwOUT,Qconv,Qevap)
               call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
                 tempS,moistS,sizescale(ift,i,j,k),windF(it))
               k3=-Jevap*av/rhof(ift,i,j,k)
@@ -151,7 +173,8 @@ subroutine meh_main
               moist_temp = max(0.,moist(ift,i,j,k)+k3*dt_step)
               call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
                 QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
-                tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it))
+                tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it), &
+                QlwOUT,Qconv,Qevap)
               call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
                 tempS,moistS,sizescale(ift,i,j,k),windF(it))
               k4=-Jevap*av/rhof(ift,i,j,k)
@@ -159,6 +182,15 @@ subroutine meh_main
               ! Combine RK4 stages
               moist(ift,i,j,k)=max(0.,moist(ift,i,j,k) &
                 + dt_step*(k1+2.*k2+2.*k3+k4)/6.)
+              ! Store heat fluxes from final RK4 stage (k4) for diagnostics
+              ! These represent the most up-to-date rates at the end of timestep
+              heat_history(1,ift,i,j,k,it)=QswIN
+              heat_history(2,ift,i,j,k,it)=QlwIN
+              heat_history(3,ift,i,j,k,it)=QlwOUT
+              heat_history(4,ift,i,j,k,it)=Qconv
+              heat_history(5,ift,i,j,k,it)=Qevap
+            else
+              heat_history(:,ift,i,j,k,it)=0.
             endif
           enddo
         enddo
@@ -170,7 +202,36 @@ subroutine meh_main
       minval(moist(:,:,:,1)),maxval(moist(:,:,:,1))
     print*,'Min and Max of all fuel moisture:', &
       minval(moist(:,:,:,:)),maxval(moist(:,:,:,:))
+    
+    !---Store moisture state at this hour
+    moist_history(:,:,:,:,it) = moist(:,:,:,:)
   enddo
+  
+  !---Write moisture history to file for visualization
+  print *,'Writing moisture history to file...'
+  open(unit=99,file=TRIM(TRIM(workdir)//filesep)//'moisture_history.dat', &
+    form='unformatted',status='replace',access='stream')
+  ! Write the full moisture history array
+  write(99) moist_history(:,:,:,1:nzfuel,:)
+  close(99)
+  print *,'Moisture history written to: ', &
+    TRIM(TRIM(workdir)//filesep)//'moisture_history.dat'
+  print *,'Array dimensions: nfuel=',nfuel,' nx=',nx,' ny=',ny, &
+    ' nz=',nzfuel,' nHours=',nHours
+  
+  print *,'Writing heat history to file...'
+  open(unit=99,file=TRIM(TRIM(workdir)//filesep)//'heat_history.dat', &
+    form='unformatted',status='replace',access='stream')
+  ! Write the full heat history array
+  write(99) heat_history(:,:,:,:,1:nzfuel,:)
+  close(99)
+  print *,'Heat history written to: ', &
+    TRIM(TRIM(workdir)//filesep)//'heat_history.dat'
+  print *,'Array dimensions: nfuel=',nfuel,' nx=',nx,' ny=',ny, &
+    ' nz=',nzfuel,' nHours=',nHours
+  
+  !---Deallocate moisture history array
+  deallocate(moist_history)
 
 end subroutine meh_main
 
@@ -179,7 +240,7 @@ end subroutine meh_main
 ! using Newton's method to solve the energy balance equation
 !-----------------------------------------------------------------------
 subroutine compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN,QswIN_dQdT, &
-    QlwIN_dQdT,press,humid,tempA,moist,sizeScale,wind)
+    QlwIN_dQdT,press,humid,tempA,moist,sizeScale,wind,QlwOUT,Qconv,Qevap)
   use constant_variables, only : tolerance
   use constantmeh_variables, only : h_evap
   implicit none
@@ -197,10 +258,12 @@ subroutine compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN,QswIN_dQdT, &
   real,intent(in) :: moist          ! Fuel moisture content
   real,intent(in) :: sizeScale      ! Fuel characteristic size (m)
   real,intent(in) :: wind           ! Wind speed (m/s)
+  real,intent(out) :: QlwOUT        ! Outgoing longwave radiation (W/m^2)
+  real,intent(out) :: Qconv         ! Convective heat flux (W/m^2)
+  real,intent(out) :: Qevap         ! Evaporative heat flux (W/m^2)
   
   ! Local variables
   real :: Qtot,Qtot_dQdT
-  real :: QlwOUT,Qconv,Qevap
   real :: QlwOUT_dQdT,Qconv_dQdT,Qevap_dQdT
   real :: moistS_hi,moistS_lo,moistS_mid
   real :: JExtHi,JExtLo,JExtMid,JIntHi,JIntLo,JIntMid

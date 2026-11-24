@@ -47,7 +47,7 @@ subroutine fuels_create
         do j=1,ny
           do k=1,nz
             rhof(it,i,j,k)      = trhof(ift,i,j,k)
-            sizescale(it,i,j,k) = tsizescale(ift,i,j,k)
+            sizescale(it,i,j,k) = max(0.0001,tsizescale(ift,i,j,k))
             moist(it,i,j,k)     = tmoist(ift,i,j,k)
           enddo
           fueldepth(it,i,j,1) = tfueldepth(ift,i,j)
@@ -68,7 +68,7 @@ subroutine fuels_create
         do j=1,ny
           do k=1,nz
             rhof(it,i,j,k)      = grhof(ift,i,j,k)
-            sizescale(it,i,j,k) = gsizescale(ift,i,j,k)
+            sizescale(it,i,j,k) = max(0.0001,gsizescale(ift,i,j,k))
             moist(it,i,j,k)     = gmoist(ift,i,j,k)
           enddo
           fueldepth(it,i,j,1) = gfueldepth(ift,i,j)
@@ -101,7 +101,7 @@ subroutine fuels_create
         do i=1,nx
           do j=1,ny
             rhof(it,i,j,1)      = lrhof(ift,i,j,1)
-            sizescale(it,i,j,1) = lsizescale(ift,i,j,1)
+            sizescale(it,i,j,1) = max(0.0001,lsizescale(ift,i,j,1))
             moist(it,i,j,1)     = lmoist(ift,i,j,1)
             fueldepth(it,i,j,1) = lfueldepth(ift,i,j)
           enddo
@@ -112,7 +112,7 @@ subroutine fuels_create
           do j=1,ny
             do k=1,nz
               rhof(it,i,j,k)      = lrhof(ift,i,j,k)
-              sizescale(it,i,j,k) = lsizescale(ift,i,j,k)
+              sizescale(it,i,j,k) = max(0.0001,lsizescale(ift,i,j,k))
               moist(it,i,j,k)     = lmoist(ift,i,j,k)
             enddo
             fueldepth(it,i,j,1) = lfueldepth(ift,i,j)
@@ -204,7 +204,7 @@ subroutine tree_fuels_create
   real :: canopytop,canopybot,canopydiameter,canopymaxh
   real :: atop,abot,test_height,bot_height,top_height
   real :: dbh,barkthick,sstemp,srhoftemp
-  real :: tot,add,prt, rhoftotal=0
+  real :: tot,add,prt
   real :: target_mass,actual_mass
   real,allocatable :: rhoftemp(:)
   real,external :: paraboloid,normal 
