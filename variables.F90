@@ -20,8 +20,8 @@
 module constant_variables
   implicit none
       
-  real :: PI = 3.14159 !YUM
-  real :: tolerance = 1.e-8
+  real,parameter :: PI = 3.14159 ! YUM
+  real,parameter :: tolerance = 1.e-8
 
 end module constant_variables
 
@@ -49,7 +49,7 @@ end module grid_variables
 module io_variables
   implicit none
         
-  integer :: singlefuel=0,lreduced=0
+  integer :: singlefuel=0,lreduced=1
   integer :: verbose=0,doubleprec=0
   integer :: controlseed,n,seedchange
   integer,allocatable :: seed(:)
@@ -57,6 +57,16 @@ module io_variables
   character :: filesep*1=''
 
 end module io_variables
+
+!-----------------------------------------------------------------------
+! IO variables and arrays
+!-----------------------------------------------------------------------
+module module_variables
+  implicit none
+        
+  integer :: imeh=0
+
+end module module_variables
 
 !-----------------------------------------------------------------------
 ! Variables for importing fuel files
@@ -87,6 +97,8 @@ module fuel_variables
   integer :: igrass=0,itrees=0,ilitter=0
   integer :: ngrass=0,duet_ngrass=0
   integer :: iFIA,iFIAspecies
+  integer :: imeh=0
+  real :: rhoMicro=500.
   real :: grassconstant=5.,litterconstant=5.,gmoistoverride=0.
   real,allocatable :: grhof(:,:,:,:),gsizescale(:,:,:,:)
   real,allocatable :: gmoist(:,:,:,:),gfueldepth(:,:,:)
@@ -104,7 +116,7 @@ module fuel_variables
   real,allocatable :: t2moisture(:,:,:),t2ss(:,:,:),t2bulkdensity(:,:,:)
   real,allocatable :: theight(:,:),tcrownbotheight(:,:)
   real,allocatable :: tcrownmaxheight(:,:),tcrowndiameter(:,:)
-  real,allocatable :: trhomicro(:),tdbh(:,:),tstemmoist(:)
+  real,allocatable :: tdbh(:,:),tstemmoist(:)
   real,allocatable :: tbarkthick(:,:),tbarkmoist(:)
   real,allocatable :: trhofmax(:)
   real,allocatable :: gdepth(:),grho(:),gss(:),gmoisture(:)

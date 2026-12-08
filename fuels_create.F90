@@ -47,7 +47,7 @@ subroutine fuels_create
         do j=1,ny
           do k=1,nz
             rhof(it,i,j,k)      = trhof(ift,i,j,k)
-            sizescale(it,i,j,k) = tsizescale(ift,i,j,k)
+            sizescale(it,i,j,k) = max(0.0001,tsizescale(ift,i,j,k))
             moist(it,i,j,k)     = tmoist(ift,i,j,k)
           enddo
           fueldepth(it,i,j,1) = tfueldepth(ift,i,j)
@@ -68,7 +68,7 @@ subroutine fuels_create
         do j=1,ny
           do k=1,nz
             rhof(it,i,j,k)      = grhof(ift,i,j,k)
-            sizescale(it,i,j,k) = gsizescale(ift,i,j,k)
+            sizescale(it,i,j,k) = max(0.0001,gsizescale(ift,i,j,k))
             moist(it,i,j,k)     = gmoist(ift,i,j,k)
           enddo
           fueldepth(it,i,j,1) = gfueldepth(ift,i,j)
@@ -101,7 +101,7 @@ subroutine fuels_create
         do i=1,nx
           do j=1,ny
             rhof(it,i,j,1)      = lrhof(ift,i,j,1)
-            sizescale(it,i,j,1) = lsizescale(ift,i,j,1)
+            sizescale(it,i,j,1) = max(0.0001,lsizescale(ift,i,j,1))
             moist(it,i,j,1)     = lmoist(ift,i,j,1)
             fueldepth(it,i,j,1) = lfueldepth(ift,i,j)
           enddo
@@ -112,7 +112,7 @@ subroutine fuels_create
           do j=1,ny
             do k=1,nz
               rhof(it,i,j,k)      = lrhof(ift,i,j,k)
-              sizescale(it,i,j,k) = lsizescale(ift,i,j,k)
+              sizescale(it,i,j,k) = max(0.0001,lsizescale(ift,i,j,k))
               moist(it,i,j,k)     = lmoist(ift,i,j,k)
             enddo
             fueldepth(it,i,j,1) = lfueldepth(ift,i,j)
@@ -190,7 +190,7 @@ subroutine tree_fuels_create
   use fuel_variables, only : tfuelbins,ntspecies,ntrees,tlocation, &
     theight,tcrownbotheight,tcrowndiameter,tcrownmaxheight,tfuelbins, &
     ntreefueltypes,istem,tbarkthick,tsizescale,trhof,tmoist,tfueldepth,&
-    t2bulkdensity,tdbh,trhomicro,tstemmoist,tbarkmoist,t2ss,t2moisture,&
+    t2bulkdensity,tdbh,rhomicro,tstemmoist,tbarkmoist,t2ss,t2moisture,&
     trhofmaxindex,trhofmax
   implicit none
   
@@ -204,7 +204,7 @@ subroutine tree_fuels_create
   real :: canopytop,canopybot,canopydiameter,canopymaxh
   real :: atop,abot,test_height,bot_height,top_height
   real :: dbh,barkthick,sstemp,srhoftemp
-  real :: tot,add,prt, rhoftotal=0
+  real :: tot,add,prt
   real :: target_mass,actual_mass
   real,allocatable :: rhoftemp(:)
   real,external :: paraboloid,normal 
@@ -266,7 +266,7 @@ subroutine tree_fuels_create
           ztest = min(canopytop,(zheight(xcor,ycor,k+1)+ &
             zheight(xcor,ycor,k))/2.)
           sstemp = dbh/2.*(canopytop-ztest)/(canopytop-1.5)
-          srhoftemp = trhomicro(i)*PI*sstemp**2./(dy*dx)
+          srhoftemp = rhomicro*PI*sstemp**2./(dy*dx)
           tsizescale(ift_index+1,xcor,ycor,k) = &
             (trhof(ift_index+1,xcor,ycor,k)* &
             tsizescale(ift_index+1,xcor,ycor,k)+srhoftemp*sstemp)/ &
@@ -279,7 +279,7 @@ subroutine tree_fuels_create
             trhof(ift_index+1,xcor,ycor,k)+srhoftemp
   
           ! Fill bark array
-          srhoftemp = trhomicro(i)*PI* &
+          srhoftemp = rhomicro*PI* &
             ((sstemp+barkthick)**2.-sstemp**2.)/(dy*dx)
           tsizescale(ift_index+2,xcor,ycor,k) = &
             (trhof(ift_index+2,xcor,ycor,k)* &

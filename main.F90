@@ -18,6 +18,7 @@
 !-----------------------------------------------------------------
 program fuel_maps
   use io_variables, only : verbose
+  use module_variables, only : imeh
   use infile_variables, only : ifuelin
   implicit none
   
@@ -40,7 +41,7 @@ program fuel_maps
   call fuels_create
   
   !-----Evolve fuels
-  !if(imeh.eq.1) call meh_main
+  if(imeh.eq.1) call meh_main
 
   !-----Export data
   call output_fuel
