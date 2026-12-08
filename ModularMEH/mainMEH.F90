@@ -32,7 +32,7 @@ subroutine meh_main
   implicit none
   
   ! Local Variables
-  integer :: it,i,j,k,ift
+  integer :: its,it,i,j,k,ift
   integer(int64) :: unixT
   real :: pw
   real :: tempS,moistS
@@ -43,9 +43,6 @@ subroutine meh_main
   ! RK4 variables
   real :: k1,k2,k3,k4,moist_temp
   real :: dt_step
-  ! Moisture history array for visualization
-  real,allocatable :: moist_history(:,:,:,:,:)
-  real,allocatable :: heat_history(:,:,:,:,:,:)
   real :: avg
   integer :: non_zero_count
 
@@ -80,13 +77,6 @@ subroutine meh_main
   allocate(sumShade(nx,ny,nzfuel))
   allocate(sHumid(nhours))
   
-  !---Allocate moisture history array (0:nHours to include initial state)
-  allocate(moist_history(nfuel,nx,ny,nz,0:nHours))
-  allocate(heat_history(5,nfuel,nx,ny,nz,0:nHours))
-  
-  !---Store initial moisture state (hour 0)
-  moist_history(:,:,:,:,0) = moist(:,:,:,:)
-
   !---Calculate LAI
   ! TODO: Consider multiple fuel layers
   do k=1,nzfuel
@@ -108,6 +98,7 @@ subroutine meh_main
     avg,minval(LAI(:,:,2:nzfuel)),maxval(LAI(:,:,2:nzfuel))
   print*,'Min and Max of all fuel moisture:', &
     minval(moist(:,:,:,:)),maxval(moist(:,:,:,:))
+  
   !---Calculate specific humidities
   do it=1,nhours
     pw=rHumid(it)*611.2*exp(17.67*(tempA(it)-273.15)/(tempA(it)-29.65)) ! water vapor pressure (Pa)
@@ -117,81 +108,75 @@ subroutine meh_main
   !-----Main Loop
   do it=1,nhours
     print*,'Evolving fuel moisture for hour ',it
-    unixT=unixTimeStart+(it-1)*3600
-    call sun_position(plotLat,plotLong,unixT,sun_elevation,sun_azimuth)
-    call compute_ghi(ghi,sun_elevation,aod500,col_d_w,col_d_O3, &
-      cloud_frac)
-    print*,'Calculating Shade'
-    sumShade=0.
-    call calcShade(sun_elevation,sun_azimuth,LAI,sumShade)
+    do its=1,4 ! 15 minute chunks
+      unixT=unixTimeStart+(it-1)*3600+(its-1)*900
+      call sun_position(plotLat,plotLong,unixT,sun_elevation, &
+        sun_azimuth)
+      call compute_ghi(ghi,sun_elevation,aod500,col_d_w,col_d_O3, &
+        cloud_frac)
+      print*,'Calculating Shade for ',(its-1)*15,' minutes'
+      sumShade=0.
+      call calcShade(sun_elevation,sun_azimuth,LAI,sumShade)
 
-    ! Apply heating terms across entire domain
-    tempS=tempA(it)
-    call inLWrad(QlwIN,sHumid(it),press(it),tempA(it))
-    call inLWrad_dQdT(QlwIN_dQdT,sHumid(it),press(it),tempA(it))
-    do k=1,nzfuel
-      do j=1,ny
-        do i=1,nx
-          call inSWrad(QswiN,ghi,sumShade(i,j,k))
-          call inSWrad_dQdT(QswiN_dQdT,ghi,sumShade(i,j,k))
-          do ift=1,nfuel
-            if(rhof(ift,i,j,k).gt.tolerance)then
-              ! Evolve moisture using RK4 (1 hour timestep)
-              dt_step = 3600. ! seconds
-              av=2.*rhof(ift,i,j,k)/rhoMicro/sizeScale(ift,i,j,k)
-              
-              ! Compute k1 (derivative at current state)
-              call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
-                QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
-                tempA(it),moist(ift,i,j,k),sizescale(ift,i,j,k), &
-                windF(it),QlwOUT,Qconv,Qevap)
-              call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
-                tempS,moistS,sizescale(ift,i,j,k),windF(it))
-              k1=-Jevap*av/rhof(ift,i,j,k)
+      ! Apply heating terms across entire domain
+      tempS=tempA(it)
+      call inLWrad(QlwIN,sHumid(it),press(it),tempA(it))
+      call inLWrad_dQdT(QlwIN_dQdT,sHumid(it),press(it),tempA(it))
+      do k=1,nzfuel
+        do j=1,ny
+          do i=1,nx
+            call inSWrad(QswiN,ghi,sumShade(i,j,k))
+            call inSWrad_dQdT(QswiN_dQdT,ghi,sumShade(i,j,k))
+            do ift=1,nfuel
+              if(rhof(ift,i,j,k).gt.tolerance)then
+                ! Evolve moisture using RK4 (1 hour timestep)
+                dt_step = 900. ! seconds
+                av=2.*rhof(ift,i,j,k)/rhoMicro/sizeScale(ift,i,j,k)
+                
+                ! Compute k1 (derivative at current state)
+                call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
+                  QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
+                  tempA(it),moist(ift,i,j,k),sizescale(ift,i,j,k), &
+                  windF(it),QlwOUT,Qconv,Qevap)
+                call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
+                  tempS,moistS,sizescale(ift,i,j,k),windF(it))
+                k1=-Jevap*av/rhof(ift,i,j,k)
 
-              ! Compute k2 (derivative at midpoint using k1)
-              moist_temp = max(0.,moist(ift,i,j,k)+0.5*k1*dt_step)
-              call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
-                QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
-                tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it), &
-                QlwOUT,Qconv,Qevap)
-              call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
-                tempS,moistS,sizescale(ift,i,j,k),windF(it))
-              k2=-Jevap*av/rhof(ift,i,j,k)
-              
-              ! Compute k3 (derivative at midpoint using k2)
-              moist_temp = max(0.,moist(ift,i,j,k)+0.5*k2*dt_step)
-              call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
-                QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
-                tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it), &
-                QlwOUT,Qconv,Qevap)
-              call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
-                tempS,moistS,sizescale(ift,i,j,k),windF(it))
-              k3=-Jevap*av/rhof(ift,i,j,k)
-              
-              ! Compute k4 (derivative at end using k3)
-              moist_temp = max(0.,moist(ift,i,j,k)+k3*dt_step)
-              call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
-                QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
-                tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it), &
-                QlwOUT,Qconv,Qevap)
-              call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
-                tempS,moistS,sizescale(ift,i,j,k),windF(it))
-              k4=-Jevap*av/rhof(ift,i,j,k)
-              
-              ! Combine RK4 stages
-              moist(ift,i,j,k)=max(0.,moist(ift,i,j,k) &
-                + dt_step*(k1+2.*k2+2.*k3+k4)/6.)
-              ! Store heat fluxes from final RK4 stage (k4) for diagnostics
-              ! These represent the most up-to-date rates at the end of timestep
-              heat_history(1,ift,i,j,k,it)=QswIN
-              heat_history(2,ift,i,j,k,it)=QlwIN
-              heat_history(3,ift,i,j,k,it)=QlwOUT
-              heat_history(4,ift,i,j,k,it)=Qconv
-              heat_history(5,ift,i,j,k,it)=Qevap
-            else
-              heat_history(:,ift,i,j,k,it)=0.
-            endif
+                ! Compute k2 (derivative at midpoint using k1)
+                moist_temp = max(0.,moist(ift,i,j,k)+0.5*k1*dt_step)
+                call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
+                  QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
+                  tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it), &
+                  QlwOUT,Qconv,Qevap)
+                call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
+                  tempS,moistS,sizescale(ift,i,j,k),windF(it))
+                k2=-Jevap*av/rhof(ift,i,j,k)
+                
+                ! Compute k3 (derivative at midpoint using k2)
+                moist_temp = max(0.,moist(ift,i,j,k)+0.5*k2*dt_step)
+                call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
+                  QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
+                  tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it), &
+                  QlwOUT,Qconv,Qevap)
+                call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
+                  tempS,moistS,sizescale(ift,i,j,k),windF(it))
+                k3=-Jevap*av/rhof(ift,i,j,k)
+                
+                ! Compute k4 (derivative at end using k3)
+                moist_temp = max(0.,moist(ift,i,j,k)+k3*dt_step)
+                call compute_tempS_from_moist(tempS,moistS,QswIN,QlwIN, &
+                  QswIN_dQdT,QlwIN_dQdT,press(it),sHumid(it), &
+                  tempA(it),moist_temp,sizescale(ift,i,j,k),windF(it), &
+                  QlwOUT,Qconv,Qevap)
+                call extEvapJ(Jevap,press(it),sHumid(it),tempA(it), &
+                  tempS,moistS,sizescale(ift,i,j,k),windF(it))
+                k4=-Jevap*av/rhof(ift,i,j,k)
+                
+                ! Combine RK4 stages
+                moist(ift,i,j,k)=max(0.,moist(ift,i,j,k) &
+                  + dt_step*(k1+2.*k2+2.*k3+k4)/6.)
+              endif
+            enddo
           enddo
         enddo
       enddo
@@ -202,37 +187,7 @@ subroutine meh_main
       minval(moist(:,:,:,1)),maxval(moist(:,:,:,1))
     print*,'Min and Max of all fuel moisture:', &
       minval(moist(:,:,:,:)),maxval(moist(:,:,:,:))
-    
-    !---Store moisture state at this hour
-    moist_history(:,:,:,:,it) = moist(:,:,:,:)
   enddo
-  
-  !---Write moisture history to file for visualization
-  print *,'Writing moisture history to file...'
-  open(unit=99,file=TRIM(TRIM(workdir)//filesep)//'moisture_history.dat', &
-    form='unformatted',status='replace',access='stream')
-  ! Write the full moisture history array
-  write(99) moist_history(:,:,:,1:nzfuel,:)
-  close(99)
-  print *,'Moisture history written to: ', &
-    TRIM(TRIM(workdir)//filesep)//'moisture_history.dat'
-  print *,'Array dimensions: nfuel=',nfuel,' nx=',nx,' ny=',ny, &
-    ' nz=',nzfuel,' nHours=',nHours
-  
-  print *,'Writing heat history to file...'
-  open(unit=99,file=TRIM(TRIM(workdir)//filesep)//'heat_history.dat', &
-    form='unformatted',status='replace',access='stream')
-  ! Write the full heat history array
-  write(99) heat_history(:,:,:,:,1:nzfuel,:)
-  close(99)
-  print *,'Heat history written to: ', &
-    TRIM(TRIM(workdir)//filesep)//'heat_history.dat'
-  print *,'Array dimensions: nfuel=',nfuel,' nx=',nx,' ny=',ny, &
-    ' nz=',nzfuel,' nHours=',nHours
-  
-  !---Deallocate moisture history array
-  deallocate(moist_history)
-
 end subroutine meh_main
 
 !-----------------------------------------------------------------------
