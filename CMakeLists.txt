@@ -7,19 +7,24 @@ set(TREES_VERSION_MAJOR 1)
 # Compiler information
 enable_language(Fortran)
 
-if (Fortran_COMPILER_NAME MATCHES "gfortran.*")
+if (CMAKE_Fortran_COMPILER_ID MATCHES "GNU")
+  message(STATUS "Using GNU Compiler")
   set(FF_FLAGS "-O2 -g -ffixed-line-length-none")
-elseif (Fortran_COMPILER_NAME MATCHES "ifort.*")
+elseif (CMAKE_Fortran_COMPILER_ID MATCHES "INTEL")
+  message(STATUS "Using INTEL Compiler")
   set(FF_FLAGS "-O2 -g -extend-source")
-elseif (Fortran_COMPILER_NAME MATCHES "ftn.*")
+elseif (CMAKE_Fortran_COMPILER_ID MATCHES "CRAY")
+  message(STATUS "Using CRAY Compiler")
   set(FF_FLAGS "-O2 -g -extend_source")
 endif()
 
 #find_package(MPI REQUIRED)
 #add_compile_options(-Wall -Wextra -Werror -fcheck=all) # Flags for debugging
+#add_compile_options(-ffpe-trap=invalid,zero,overflow -g -O0 -fbacktrace)
 
 # Module dependecies
 add_subdirectory(ModularDUET)
+add_subdirectory(ModularMEH)
 
 # Build
 set(Trees_SRCS
@@ -31,9 +36,8 @@ set(Trees_SRCS
 set(CMAKE_Fortran_MODULE_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/opt)
 add_executable(trees.exe ${Trees_SRCS})
 set_target_properties(trees.exe PROPERTIES COMPILE_FLAGS "${FF_FLAGS}")
-# target_compile_options(firerad PRIVATE -Wall -Wextra)
-target_link_libraries(trees.exe DUET)
+target_link_libraries(trees.exe DUET MEH)
 
 # Make Clean Instructions
 SET_DIRECTORY_PROPERTIES(PROPERTIES ADDITIONAL_MAKE_CLEAN_FILES
-  "opt/*;trees.exe;DUET/libDUET.a")
+  "opt/*;trees.exe;DUET/*.a;DUET/*mod;MEH/*.a;MEH/*mod")

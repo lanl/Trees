@@ -85,6 +85,17 @@ The main input file which the program will look for is called ‘fuellist’ and
     speciesfile     -- 'speciesfile.dat'    -- iFIA=0           -- Provide own species database instead of FIA database 
     FIA             -- 1                    -- iFIA=1           -- Array of size infuel+ntspecies*tfuelbins containing who knows what
     !-------------------------------------------------------------------------------------------------
+    imeh            -- 0            -- None     -- Option to evolve fuel moisture profiles
+    unixTime        -- 1491483600   -- imeh=1   -- Unix time of the start of the fuel moisture evolution (s)
+    plotLat         -- 35.8800      -- imeh=1   -- Latitude of the domain (degrees)
+    plotLong        -- -106.3031    -- imeh=1   -- Longitude of the domain (degrees)
+    nHours          -- 1            -- imeh=1   -- Number of hours to evolve the moisture profiles
+    TempHours       -- 300.         -- imeh=1   -- Array of the hourly ground temperatures (K), nHours dimension
+    PressHours      -- 101325.      -- imeh=1   -- Array of the hourly ground pressure (Pa), nHours dimension
+    HumidityHours   -- 0.5          -- imeh=1   -- Array of the hourly relative humidity (unitless), nHours dimension
+    WindHours       -- 1.0          -- imeh=1   -- Array of the hourly winds at 1 m (m/s), nHours dimension
+    !-------------------------------------------------------------------------------------------------
+    !-------------------------------------------------------------------------------------------------
     verbose -- 0    -- None     -- Option to output treelist and fuellist from trees run
     !-------------------------------------------------------------------------------------------------
     !---------------------  END  OF  FUELLIST  INPUTS  -----------------------------------------------

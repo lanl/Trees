@@ -24,6 +24,7 @@ subroutine fuellist_input
     ndatay,datalocx,datalocy
   use io_variables, only : workdir,filesep,singlefuel,lreduced, &
     doubleprec,verbose
+  use module_variables, only : imeh
   use infile_variables, only : ifuelin,inx,iny,inz,idx,idy,idz,iaa1, &
     infuel,intopofile,rhoffile,ssfile,moistfile,afdfile
   use fuel_variables, only : ilitter,igrass,ngrass,grassconstant, &
@@ -128,6 +129,9 @@ subroutine fuellist_input
     call QueryFuellist_array('ldepth',ldepth,ntspecies*tfuelbins, &
       48,0.05)
   endif
+
+  ! Other Modules
+  call QueryFuellist_variable('imeh',imeh,48,0)
   
   ! Verbose
   call QueryFuellist_variable('verbose',verbose,48,0)
@@ -152,7 +156,6 @@ subroutine SetWorkingDirectory(workingVariable,fileVariable)
   
   ! Executable Code
   k = COMMAND_ARGUMENT_COUNT()
-  print *,k
   IF(k > 0)THEN
     narg = 1
   ELSE
