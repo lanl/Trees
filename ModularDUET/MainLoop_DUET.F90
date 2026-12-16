@@ -59,8 +59,8 @@ module mainloop
 
                       ! Find the center of the ellipse based on the amount of displacement
                       ! from the center of the higrad cell 
-                      cenx = i*domain%dx+domain%dx/2.+(windarray%uavg(yt)*tfall)   !rmsum(k,l,2) = xlocs
-                      ceny = j*domain%dy+domain%dy/2.+(windarray%vavg(yt)*tfall)   !rmsum(k,l,3) = ylocs   
+                      cenx = i*domain%dx-domain%dx/2.+(windarray%uavg(yt)*tfall)   !rmsum(k,l,2) = xlocs
+                      ceny = j*domain%dy-domain%dy/2.+(windarray%vavg(yt)*tfall)   !rmsum(k,l,3) = ylocs   
                       ellix= ceiling(cenx/domain%dx)   ! x index
                       elliy= ceiling(ceny/domain%dy)   ! y index
                     
