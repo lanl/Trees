@@ -68,8 +68,10 @@ module support
           print*,'Densitythresh reset to ',duetvars%densitythresh
       endif
               
-      a = (domain%dx**2)/4
-      deltat = (domain%dy**2)/4
+      ! The share given to each neighbor per round must not grow with the
+      ! cell size, or the scheme is unstable
+      a = 0.25
+      deltat = 0.25*min(domain%dx,domain%dy)**2
       
       allocate(tmp(domain%ns,domain%nx,domain%ny,domain%nt))
       allocate(TEMP(domain%ns,domain%nx,domain%ny,domain%nt))
