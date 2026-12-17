@@ -206,6 +206,11 @@ contains
     allocate(litter%lafd(ns,nx,ny,nt))
     allocate(litter%lh20(ns,nx,ny,nt))
 
+    litter%lrho = 0.0
+    litter%lsss = 0.0
+    litter%lafd = 0.0
+    litter%lh20 = 0.0
+
     allocate(outarray%srho(ns+ng,nx,ny))
     allocate(outarray%ssss(ns+ng,nx,ny))
     allocate(outarray%safd(ns+ng,nx,ny))
