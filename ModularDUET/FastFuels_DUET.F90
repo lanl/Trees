@@ -133,6 +133,11 @@ module FastFuels
         allocate(inarray%sscale(domain%ns,domain%nx,domain%ny,domain%nz))
         allocate(inarray%zheight(domain%nx,domain%ny,domain%nz))
 
+        inarray%trhof  = 0.0
+        inarray%moist  = 0.0
+        inarray%depth  = 0.0
+        inarray%sscale = 0.0
+
         specarray = specs
 
         grasses%decy  = 1.0
