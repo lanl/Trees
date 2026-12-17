@@ -37,10 +37,10 @@ module mainloop
       print*,'Subroutine disperseLitter running...'
       print*,'ysb,spy,ns,nx,ny,nz:',domain%ysb,domain%spy,domain%ns,domain%nx,domain%ny,domain%nz
 
+      yt=1
       do yr=1,domain%ysb
         
         do spy=1,domain%spy
-          yt=1
           !if(MOD(yt,int(domain%nt/10)).eq.0) print*,'Dispersing litter for year ',yr,' period ',spy
           do s=1,domain%ns
             print*,'Dispersing litter for species',s,'in year',yr
