@@ -88,8 +88,8 @@ module mainloop
                             xloc = ((ii-1)+(2.*iii-1.)/20.)*domain%dx-cenx
                             do jjj=1,10
                               yloc = ((jj-1)+(2.*jjj-1.)/20.)*domain%dy-ceny
-                              untransformedx = xloc*cos(ellrotation)/magh-yloc*sin(ellrotation)/magh
-                              untransformedy = xloc*sin(ellrotation)/magv+yloc*cos(ellrotation)/magv
+                              untransformedx = yloc*cos(ellrotation)/magh-xloc*sin(ellrotation)/magh
+                              untransformedy = xloc*cos(ellrotation)/magv+yloc*sin(ellrotation)/magv
                               if((untransformedx**2.+untransformedy**2.).le.1.) then
                                 inell = inell+(1.-(untransformedx**2.+untransformedy**2.)) 
                               endif
