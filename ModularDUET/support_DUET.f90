@@ -152,8 +152,8 @@ module support
               enddo
             enddo
             outarray%lrho(s,i,j) = sum(litter%lrho(s,i,j,:))
-            outarray%lafd(s,i,j) = maxval(litter%lafd(s,i,j,:)/domain%ns)     
-            outarray%lh20(s,i,j) = maxval(litter%lh20(s,i,j,:)/domain%ns)
+            outarray%lafd(s,i,j) = maxval(litter%lafd(s,i,j,:))     
+            outarray%lh20(s,i,j) = maxval(litter%lh20(s,i,j,:))
             outarray%lsss(s,i,j) = maxval(litter%lsss(s,i,j,:))     
           enddo
         enddo
