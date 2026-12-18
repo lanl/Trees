@@ -128,9 +128,6 @@ module FastFuels
 
         call alloc_init
         allocate(inarray%trhof(domain%ns,domain%nx,domain%ny,domain%nz))
-        allocate(inarray%moist(domain%ns,domain%nx,domain%ny,domain%nz))
-        allocate(inarray%depth(domain%ns,domain%nx,domain%ny))
-        allocate(inarray%sscale(domain%ns,domain%nx,domain%ny,domain%nz))
         allocate(inarray%zheight(domain%nx,domain%ny,domain%nz))
 
         specarray = specs
@@ -148,7 +145,7 @@ module FastFuels
   
     subroutine FF_trhof
 
-      use DUETio, only : domain,inarray,outarray,specarray
+      use DUETio, only : domain,inarray,specarray
       use FFio
     
       integer :: s,k,j,i,z
@@ -160,10 +157,6 @@ module FastFuels
                 if (FFinarray%FFspec(i,j,k).eq.specarray(s)) then
 
                   inarray%trhof(s,i,j,k) = FFinarray%FFrhof(i,j,k)
-                  inarray%moist(s,i,j,k) = FFinarray%FFmoist(i,j,k)
-    
-                  outarray%frho(domain%ng+domain%ns+s,i,j,k) = inarray%trhof(s,i,j,k)
-                  outarray%fh20(domain%ng+domain%ns+s,i,j,k) = inarray%moist(s,i,j,k)
 
                 endif
               enddo

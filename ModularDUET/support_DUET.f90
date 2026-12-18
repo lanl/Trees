@@ -214,14 +214,10 @@ module support
           do i=1,domain%nx
             do j=1,domain%ny
               outarray%srho(s,i,j) = sum(grhof(s,i,j,:))
-              outarray%frho(s,i,j,1) = sum(grhof(s,i,j,:))
               if(outarray%srho(s,i,j).gt.0) then
                 outarray%safd(s,i,j) = grasses%dept(s)*outarray%srho(s,i,j)
                 outarray%ssss(s,i,j) = grasses%ssss(s)
                 outarray%sh20(s,i,j) = grasses%fh20(s)*outarray%srho(s,i,j)
-                outarray%fafd(s,i,j) = grasses%dept(s)*outarray%srho(s,i,j)
-                outarray%fsss(s,i,j,1) = grasses%ssss(s)
-                outarray%fh20(s,i,j,1) = grasses%fh20(s)*outarray%srho(s,i,j)
               endif
             enddo
           enddo
