@@ -274,10 +274,10 @@ contains
     grasses%dept  = 0.1
     grasses%ssss  = 0.0005
     
-    allocate(windarray%uavg(YSB))
-    allocate(windarray%vavg(YSB))
-    allocate(windarray%uvar(YSB))
-    allocate(windarray%vvar(YSB))
+    allocate(windarray%uavg(nt))
+    allocate(windarray%vavg(nt))
+    allocate(windarray%uvar(nt))
+    allocate(windarray%vvar(nt))
     
     windarray%uavg = 0.0
     windarray%vavg = 0.0
