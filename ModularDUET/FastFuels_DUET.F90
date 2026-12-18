@@ -105,6 +105,7 @@ module FastFuels
               do n=1,290
                 if(FFinarray%FFSpec(i,j,k).eq.SPECINFO(n)%FIA_code) then
                   FIA(n) = FIA(n) + 1
+                  exit
                 endif
               enddo
             enddo
