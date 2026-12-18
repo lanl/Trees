@@ -33,8 +33,6 @@ module DUETio
 
   type :: inarrays
     real,allocatable :: trhof(:,:,:,:),zheight(:,:,:)
-    real,allocatable :: moist(:,:,:,:),depth(:,:,:)
-    real,allocatable :: sscale(:,:,:,:)
     character*255 :: speciesfile  
   end type inarrays
     
@@ -49,7 +47,6 @@ module DUETio
   type :: outarrays
     real,allocatable :: srho(:,:,:),ssss(:,:,:),safd(:,:,:),sh20(:,:,:) ! surface arrays (litter and grass)
     real,allocatable :: lrho(:,:,:),lsss(:,:,:),lafd(:,:,:),lh20(:,:,:) ! litter arrays
-    real,allocatable :: frho(:,:,:,:),fsss(:,:,:,:),fafd(:,:,:),fh20(:,:,:,:) ! full arrays (litter and grass and trees)
   end type outarrays
   
   type(outarrays) :: outarray
@@ -216,11 +213,6 @@ contains
     allocate(outarray%lafd(ns,nx,ny))
     allocate(outarray%lh20(ns,nx,ny))
 
-    allocate(outarray%frho(2*ns+ng,nx,ny,nz))
-    allocate(outarray%fsss(2*ns+ng,nx,ny,nz))
-    allocate(outarray%fafd(2*ns+ng,nx,ny))
-    allocate(outarray%fh20(2*ns+ng,nx,ny,nz))
-
     outarray%srho = 0.0 ! surface fuels = grass and litter
     outarray%ssss = 0.0 ! surface fuels = grass and litter
     outarray%safd = 0.0 ! surface fuels = grass and litter
@@ -230,11 +222,6 @@ contains
     outarray%lsss = 0.0 ! just litter
     outarray%lafd = 0.0 ! just litter
     outarray%lh20 = 0.0 ! just litter
-
-    outarray%frho = 0.0 ! full arrays = grass, litter, and trees
-    outarray%fsss = 0.0 ! full arrays = grass, litter, and trees
-    outarray%fafd = 0.0 ! full arrays = grass, litter, and trees
-    outarray%fh20 = 0.0 ! full arrays = grass, litter, and trees
 
     allocate(species%comp(ns))
     allocate(species%decy(ns))

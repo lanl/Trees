@@ -19,34 +19,17 @@ subroutine writearrays
 
     use DUETio
 
-    integer :: s,g
+    integer :: s
 
     do s=1,domain%ns
         outarray%lrho(s,:,:) = sum(litter%lrho(s,:,:,:),DIM=3)
     enddo
 
-    do g = 1,domain%ng
-        outarray%frho(g,:,:,1) = outarray%srho(g,:,:) 
-        outarray%fsss(g,:,:,1) = outarray%ssss(g,:,:) 
-        outarray%fafd(g,:,:) = outarray%safd(g,:,:) 
-        outarray%fh20(g,:,:,1) = outarray%sh20(g,:,:) 
-    enddo
-    
     do s = 1,domain%ns
-        outarray%frho(domain%ng+domain%ns+s,:,:,:) = inarray%trhof(s,:,:,:)
-        outarray%fh20(domain%ng+domain%ns+s,:,:,:) = inarray%moist(s,:,:,:)
-        outarray%fafd(domain%ng+domain%ns+s,:,:) = inarray%depth(s,:,:)
-        outarray%fsss(domain%ng+domain%ns+s,:,:,:) = inarray%sscale(s,:,:,:)
-        
         outarray%srho(domain%ng+s,:,:) = outarray%lrho(s,:,:)
         outarray%ssss(domain%ng+s,:,:) = outarray%lsss(s,:,:)
         outarray%safd(domain%ng+s,:,:) = outarray%lafd(s,:,:)
         outarray%sh20(domain%ng+s,:,:) = outarray%lh20(s,:,:)
-
-        outarray%frho(domain%ng+s,:,:,1) = outarray%srho(domain%ng+s,:,:) 
-        outarray%fsss(domain%ng+s,:,:,1) = outarray%ssss(domain%ng+s,:,:)
-        outarray%fafd(domain%ng+s,:,:) = outarray%safd(domain%ng+s,:,:) 
-        outarray%fh20(domain%ng+s,:,:,1) = outarray%sh20(domain%ng+s,:,:) 
     enddo
     
 end subroutine writearrays
@@ -173,15 +156,9 @@ subroutine TR_RunDUET(nx,ny,nz,ns,ngrass,zheight,trhof,tmoist,tfueldepth,tsizesc
 
     allocate(inarray%trhof(ns,nx,ny,nz))
     allocate(inarray%zheight(nx,ny,nz))
-    allocate(inarray%moist(ns,nx,ny,nz))
-    allocate(inarray%depth(ns,nx,ny))
-    allocate(inarray%sscale(ns,nx,ny,nz))
 
     inarray%zheight(:,:,:)   = zheight(:,:,:)
     inarray%trhof(:,:,:,:)   = trhof(:,:,:,:)
-    inarray%moist(:,:,:,:)   = tmoist(:,:,:,:) 
-    inarray%depth(:,:,:)     = tfueldepth(:,:,:)
-    inarray%sscale(:,:,:,:)  = tsizescale(:,:,:,:)
 
     call TR_filldomain
     call BuildSpeciesArray

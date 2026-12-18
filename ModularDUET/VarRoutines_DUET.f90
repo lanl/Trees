@@ -67,25 +67,6 @@ contains
 
   end subroutine BuildSpeciesArray
 
-  !---------------------------------------------------------------------!
-
-  subroutine TR_species
-    use DUETio
-
-    integer :: s
-
-    integer,dimension(4) :: trhofshape
-
-    trhofshape = shape(inarray%trhof)
-
-    domain%ns = trhofshape(1)
-
-    do s=1,domain%ns
-      outarray%frho(domain%ng+domain%ns+s,:,:,:) = inarray%trhof(s,:,:,:)
-    enddo
-
-  end subroutine TR_species
-
 end module speciesvars
 
 !---------------------------------------------------------------------!
